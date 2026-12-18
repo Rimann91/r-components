@@ -198,3 +198,17 @@ Each ADR documents a significant technical or design decision, why it was made, 
 **Decision**: `index.html` is a persistent shell with a fixed 220px sidebar nav and a full-height `<iframe name="content">` for the main area. Sidebar links use `target="content"`. Each doc page is a fully self-contained HTML file.
 
 **Reasoning**: Keeps doc pages independently navigable (each page works standalone without the shell). The iframe approach gives persistent sidebar navigation without a JavaScript router or single-page app architecture. Self-contained pages are also easier to test in isolation during development.
+
+
+---
+
+## ADR-016 — `r-table` is property-driven with a filter → sort → group pipeline
+
+**Status**: Accepted  
+**Date**: 2026-12-18
+
+**Decision**: `r-table` (first composite, `src/composites/table.js`) receives its configuration via JS properties (`columns`, `data`) rather than declarative light-DOM children. State (search, per-column filters, sort, groupBy, collapsed groups, selection) lives in private fields; every change re-renders only the `<tbody>` through one pipeline: filter → sort → group. The header and filter row are rebuilt only when `columns` changes or filters are cleared, so filter inputs keep focus while typing. Selection is single-row, tracked by `row-key` (or object identity), and exposed as `selected` — a plain object copy of the row.
+
+**Reasoning**: Sorting, filtering and grouping need structured data; parsing it back out of DOM would be heavy and lossy. Rebuilding only the body keeps typing in filter inputs uninterrupted. Cells are rendered with `textContent` so row data is never interpreted as HTML.
+
+**Related change**: `r-input-text` gained `value` getter/setter (same gap fixed for `r-select` in handoff 005) so the table can read filter values.

@@ -77,6 +77,8 @@ r-components/
       collapse.js, divider.js
     layout/               ← structural wrapper components (no shadow DOM)
       stack.js, cluster.js, grid.js, container.js
+    composites/           ← components built from primitives/layout
+      table.js
   styles/
     gruvbox_dark_colors.css   ← ALL design tokens
   shared.css              ← global doc-site styles
@@ -128,8 +130,13 @@ r-components/
 | Split | `r-split` | `src/layout/split.js` |
 | Container | `r-container` | `src/layout/container.js` |
 
+### Composites
+| Component | Tag | File |
+|---|---|---|
+| Table | `r-table` | `src/composites/table.js` |
+
 ## Future Roadmap
 
-- **Composites** (`src/composites/`): data table, advanced table — components built from primitives
+- **Composites** (`src/composites/`): more components built from primitives (`r-table` shipped)
 - **Viz** (`src/viz/`): charts, graphs — separate dependency tree
 - **Package split**: when ready to publish, each `src/` subfolder becomes an npm package (`@r-components/tokens`, `@r-components/primitives`, `@r-components/layout`, etc.)

@@ -24,3 +24,4 @@ import '../src/layout/cluster.js';
 import '../src/layout/grid.js';
 import '../src/layout/container.js';
 import '../src/layout/split.js';
+import '../src/composites/table.js';

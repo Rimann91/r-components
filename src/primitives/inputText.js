@@ -123,6 +123,9 @@ class RInputText extends HTMLElement {
     if (name === 'disabled')      this._input.disabled = newValue !== null;
     if (name === 'error-message') this._errorMsg.textContent = newValue ?? '';
   }
+
+  get value() { return this._input.value; }
+  set value(v) { this._input.value = v; }
 }
 
 customElements.define('r-input-text', RInputText);
