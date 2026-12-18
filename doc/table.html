@@ -74,9 +74,10 @@
             <li><r-text emphasized>label</r-text> — header text (defaults to key)</li>
             <li><r-text emphasized>type</r-text> — <r-text emphasized>text</r-text> (default), <r-text emphasized>number</r-text>, <r-text emphasized>date</r-text> (ISO string or Date) or <r-text emphasized>select</r-text>; controls sorting and the filter control</li>
             <li><r-text emphasized>sortable</r-text> — header click cycles ascending, descending, none; empty values always sort last</li>
-            <li><r-text emphasized>filterable</r-text> — adds a filter control under the header (text: contains, number/select: equals, date: From/To range, either bound optional)</li>
+            <li><r-text emphasized>filterable</r-text> — adds a filter control under the header (text: contains, number/select: equals, date: From/To range, either bound optional, with a "Clear dates" button)</li>
             <li><r-text emphasized>groupable</r-text> — lists the column in the "Group by" select</li>
             <li><r-text emphasized>options</r-text> — for <r-text emphasized>select</r-text> filters, an array of strings or <r-text emphasized>{ value, label }</r-text>. Defaults to the distinct values in the data and is re-derived whenever <r-text emphasized>data</r-text> is set (the current filter value is kept if still present)</li>
+            <li><r-text emphasized>resizable</r-text> — set <r-text emphasized>false</r-text> to hide the drag handle (default true). Drag a header separator, or focus it and press ← / →, to resize; a column never goes below its <r-text emphasized>minWidth</r-text> (48px if unset). Fires <r-text emphasized>column-resize</r-text></li>
             <li><r-text emphasized>width</r-text>, <r-text emphasized>minWidth</r-text> — any CSS length (e.g. <r-text emphasized>'10rem'</r-text>); columns without a width share the remaining space, so a long text column fills what is left</li>
           </ul>
         </r-text>
@@ -109,6 +110,7 @@
             <li><r-text emphasized>sort-change</r-text> — <r-text emphasized>detail.sort</r-text></li>
             <li><r-text emphasized>filter-change</r-text> — <r-text emphasized>detail.search</r-text>, <r-text emphasized>detail.columns</r-text></li>
             <li><r-text emphasized>group-change</r-text> — <r-text emphasized>detail.groupBy</r-text></li>
+            <li><r-text emphasized>column-resize</r-text> — <r-text emphasized>detail.key</r-text>, <r-text emphasized>detail.width</r-text> (px)</li>
             <li><r-text emphasized>selection-change</r-text> — <r-text emphasized>detail.selected</r-text></li>
           </ul>
         </r-text>

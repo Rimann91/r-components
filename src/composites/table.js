@@ -50,6 +50,10 @@ template.innerHTML = `
     }
 
     .date-range { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+    /* Size containment drops the date input's intrinsic width so the column width wins */
+    .date-range r-input-date { contain: inline-size; }
+    .date-range .date-clear { align-self: flex-start; }
+    .date-range .date-clear[hidden] { display: none; }
 
     .scroll {
       overflow-x: auto;
@@ -74,6 +78,7 @@ template.innerHTML = `
     }
     tbody tr:last-child td { border-bottom: none; }
 
+    thead th { position: relative; }
     thead th {
       background: var(--table-header-bg);
       color: var(--table-header-color);
@@ -99,6 +104,32 @@ template.innerHTML = `
     .sort-ind { color: var(--table-muted-color); min-width: 1ch; }
     th[aria-sort="ascending"]  .sort-ind,
     th[aria-sort="descending"] .sort-ind { color: var(--color-focus); }
+
+    .resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 8px;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+    }
+    .resizer::after {
+      content: '';
+      position: absolute;
+      top: 25%;
+      bottom: 25%;
+      right: 3px;
+      width: 2px;
+      border-radius: 1px;
+      background: var(--table-border-color);
+    }
+    .resizer:hover::after,
+    .resizer:focus-visible::after,
+    .resizer.active::after { background: var(--color-focus); }
+    .resizer:focus-visible { outline: none; }
+    :host(.resizing) { user-select: none; cursor: col-resize; }
 
     tr.row { transition: background-color var(--table-transition); }
     :host([selectable]) tr.row { cursor: pointer; }
@@ -158,6 +189,7 @@ class RTable extends HTMLElement {
     super()
     this.attachShadow({ mode: 'open' })
     this.shadowRoot.append(template.content.cloneNode(true))
+    this._table  = this.shadowRoot.querySelector('table')
     this._thead  = this.shadowRoot.querySelector('thead')
     this._tbody  = this.shadowRoot.querySelector('tbody')
     this._search = this.shadowRoot.querySelector('.search')
@@ -211,6 +243,7 @@ class RTable extends HTMLElement {
     this.#search = ''
     this.#colFilters = {}
     this._search.value = ''
+    this.#resetWidths()
     if (this.#groupBy && !this.#columns.some(c => c.key === this.#groupBy)) this.#groupBy = ''
     if (this.isConnected) {
       this.#buildHead()
@@ -366,6 +399,7 @@ class RTable extends HTMLElement {
       } else {
         th.textContent = col.label ?? col.key
       }
+      if (col.resizable !== false) th.append(this.#buildResizer(col, headRow.children.length))
       headRow.append(th)
     })
     this._thead.append(headRow)
@@ -397,16 +431,34 @@ class RTable extends HTMLElement {
       el = document.createElement('div')
       el.className = 'date-range'
       const range = {}
+      const inputs = []
       ;[['from', 'From'], ['to', 'To']].forEach(([part, label]) => {
         const input = document.createElement('r-input-date')
         input.setAttribute('label', label)
         input.addEventListener('change', e => {
           e.stopPropagation()
           range[part] = input.value
-          this.#setColFilter(col.key, range.from || range.to ? { from: range.from || '', to: range.to || '' } : '')
+          update()
         })
+        inputs.push(input)
         el.append(input)
       })
+      const clear = document.createElement('r-button')
+      clear.className = 'date-clear'
+      clear.setAttribute('ghost', '')
+      clear.hidden = true
+      clear.textContent = 'Clear dates'
+      clear.addEventListener('click', () => {
+        inputs.forEach(i => { i.value = '' })
+        range.from = range.to = ''
+        update()
+      })
+      const update = () => {
+        const active = !!(range.from || range.to)
+        clear.hidden = !active
+        this.#setColFilter(col.key, active ? { from: range.from || '', to: range.to || '' } : '')
+      }
+      el.append(clear)
     } else if (type === 'select') {
       el = document.createElement('r-select')
       this.#selectEls.set(col.key, el)
@@ -419,6 +471,90 @@ class RTable extends HTMLElement {
     }
     el.setAttribute('aria-label', `Filter ${col.label ?? col.key}`)
     return el
+  }
+
+  /* ── column resizing ─────────────────────────── */
+
+  /* First resize freezes every column to its current pixel width and switches to fixed layout */
+  #freezeWidths() {
+    if (this._colgroup) return
+    const ths = [...this._thead.querySelectorAll('tr:first-child th')]
+    const widths = ths.map(th => th.getBoundingClientRect().width)
+    this._colgroup = document.createElement('colgroup')
+    widths.forEach(w => {
+      const c = document.createElement('col')
+      c.style.width = `${w}px`
+      this._colgroup.append(c)
+    })
+    this._table.prepend(this._colgroup)
+    this._table.style.tableLayout = 'fixed'
+    this.#syncTableWidth()
+  }
+
+  #resetWidths() {
+    this._colgroup?.remove()
+    this._colgroup = null
+    this._table.style.tableLayout = ''
+    this._table.style.width = ''
+  }
+
+  #syncTableWidth() {
+    const total = [...this._colgroup.children].reduce((sum, c) => sum + parseFloat(c.style.width), 0)
+    this._table.style.width = `${total}px`
+  }
+
+  #setColWidth(idx, px) {
+    const th = this._thead.querySelectorAll('tr:first-child th')[idx]
+    const min = parseFloat(getComputedStyle(th).minWidth) || 48
+    this._colgroup.children[idx].style.width = `${Math.max(min, px)}px`
+    this.#syncTableWidth()
+  }
+
+  #emitResize(idx) {
+    this.dispatchEvent(new CustomEvent('column-resize', {
+      detail: { key: this.#columns[idx].key, width: parseFloat(this._colgroup.children[idx].style.width) },
+      bubbles: true, composed: true
+    }))
+  }
+
+  #buildResizer(col, idx) {
+    const h = document.createElement('span')
+    h.className = 'resizer'
+    h.tabIndex = 0
+    h.setAttribute('role', 'separator')
+    h.setAttribute('aria-orientation', 'vertical')
+    h.setAttribute('aria-label', `Resize ${col.label ?? col.key} column`)
+    h.addEventListener('click', e => e.stopPropagation())
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault()
+      this.#freezeWidths()
+      const startX = e.clientX
+      const startW = parseFloat(this._colgroup.children[idx].style.width)
+      h.setPointerCapture(e.pointerId)
+      h.classList.add('active')
+      this.classList.add('resizing')
+      const move = ev => this.#setColWidth(idx, startW + ev.clientX - startX)
+      const up = () => {
+        h.removeEventListener('pointermove', move)
+        h.removeEventListener('pointerup', up)
+        h.removeEventListener('pointercancel', up)
+        h.classList.remove('active')
+        this.classList.remove('resizing')
+        this.#emitResize(idx)
+      }
+      h.addEventListener('pointermove', move)
+      h.addEventListener('pointerup', up)
+      h.addEventListener('pointercancel', up)
+    })
+    h.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      e.preventDefault()
+      this.#freezeWidths()
+      const cur = parseFloat(this._colgroup.children[idx].style.width)
+      this.#setColWidth(idx, cur + (e.key === 'ArrowRight' ? 16 : -16))
+      this.#emitResize(idx)
+    })
+    return h
   }
 
   #applyWidth(th, col) {

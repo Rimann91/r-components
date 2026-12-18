@@ -66,6 +66,7 @@ template.innerHTML = `
 
     input[type="text"] {
       flex: 1;
+      min-width: 0;
       font-family: var(--date-font);
       font-size: var(--date-font-size);
       color: var(--date-color);
@@ -250,15 +251,27 @@ class RInputDate extends HTMLElement {
     if (name === 'label')         this._label.textContent = newValue ?? '';
     if (name === 'disabled')      this._input.disabled = newValue !== null;
     if (name === 'error-message') this._errorMsg.textContent = newValue ?? '';
-    if (name === 'value' && newValue) {
-      const d = new Date(newValue + 'T00:00:00');
-      if (!isNaN(d)) {
-        this.#selected = d;
-        this.#year  = d.getFullYear();
-        this.#month = d.getMonth();
-        this._input.value = this._fmt(d);
-      }
+    if (name === 'value') this.#setValue(newValue);
+  }
+
+  #setValue(v) {
+    if (!v) {
+      this.#selected = null;
+      this._input.value = '';
+      return;
     }
+    const d = new Date(v + 'T00:00:00');
+    if (!isNaN(d)) {
+      this.#selected = d;
+      this.#year  = d.getFullYear();
+      this.#month = d.getMonth();
+      this._input.value = this._fmt(d);
+    }
+  }
+
+  /* Local calendar date as YYYY-MM-DD (toISOString would shift the day in zones ahead of UTC) */
+  #iso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   _fmt(d) {
@@ -316,7 +329,7 @@ class RInputDate extends HTMLElement {
       this._input.value = this._fmt(this.#selected);
       this._popup.classList.remove('open');
       this.dispatchEvent(new CustomEvent('change', {
-        detail: { value: this.#selected.toISOString().split('T')[0] },
+        detail: { value: this.#iso(this.#selected) },
         bubbles: true, composed: true
       }));
     });
@@ -324,7 +337,8 @@ class RInputDate extends HTMLElement {
     return btn;
   }
 
-  get value() { return this.#selected ? this.#selected.toISOString().split('T')[0] : ''; }
+  get value() { return this.#selected ? this.#iso(this.#selected) : ''; }
+  set value(v) { this.#setValue(v); }
 }
 
 customElements.define('r-input-date', RInputDate);
