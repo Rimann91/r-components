@@ -49,6 +49,8 @@ template.innerHTML = `
       color: var(--table-muted-color);
     }
 
+    .date-range { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+
     .scroll {
       overflow-x: auto;
       border: 1px solid var(--table-border-color);
@@ -146,6 +148,7 @@ class RTable extends HTMLElement {
   #sort = null
   #search = ''
   #colFilters = {}
+  #selectEls = new Map()
   #groupBy = ''
   #collapsed = new Set()
   #selectedId
@@ -224,6 +227,7 @@ class RTable extends HTMLElement {
       this.#selectedId = undefined
     }
     if (this.isConnected) {
+      this.#refreshSelectFilters()
       this.#syncToolbar()
       this.#renderBody()
     }
@@ -340,10 +344,12 @@ class RTable extends HTMLElement {
 
   #buildHead() {
     this._thead.innerHTML = ''
+    this.#selectEls.clear()
     const headRow = document.createElement('tr')
     this.#columns.forEach(col => {
       const th = document.createElement('th')
       th.scope = 'col'
+      this.#applyWidth(th, col)
       if (col.sortable) {
         const btn = document.createElement('button')
         btn.type = 'button'
@@ -370,6 +376,7 @@ class RTable extends HTMLElement {
       row.className = 'filters'
       this.#columns.forEach(col => {
         const th = document.createElement('th')
+        this.#applyWidth(th, col)
         if (col.filterable) th.append(this.#buildFilter(col))
         row.append(th)
       })
@@ -387,20 +394,23 @@ class RTable extends HTMLElement {
       el.setAttribute('value', '')
       el.addEventListener('change', e => { e.stopPropagation(); this.#setColFilter(col.key, el.value) })
     } else if (type === 'date') {
-      el = document.createElement('r-input-date')
-      el.addEventListener('change', e => { e.stopPropagation(); this.#setColFilter(col.key, el.value) })
+      el = document.createElement('div')
+      el.className = 'date-range'
+      const range = {}
+      ;[['from', 'From'], ['to', 'To']].forEach(([part, label]) => {
+        const input = document.createElement('r-input-date')
+        input.setAttribute('label', label)
+        input.addEventListener('change', e => {
+          e.stopPropagation()
+          range[part] = input.value
+          this.#setColFilter(col.key, range.from || range.to ? { from: range.from || '', to: range.to || '' } : '')
+        })
+        el.append(input)
+      })
     } else if (type === 'select') {
       el = document.createElement('r-select')
-      const any = document.createElement('option')
-      any.value = ''
-      any.textContent = 'All'
-      el.append(any)
-      this.#selectOptions(col).forEach(o => {
-        const opt = document.createElement('option')
-        opt.value = o.value
-        opt.textContent = o.label
-        el.append(opt)
-      })
+      this.#selectEls.set(col.key, el)
+      this.#fillSelect(el, col)
       el.addEventListener('change', e => { e.stopPropagation(); this.#setColFilter(col.key, el.value) })
     } else {
       el = document.createElement('r-input-text')
@@ -409,6 +419,41 @@ class RTable extends HTMLElement {
     }
     el.setAttribute('aria-label', `Filter ${col.label ?? col.key}`)
     return el
+  }
+
+  #applyWidth(th, col) {
+    if (col.width) th.style.width = col.width
+    if (col.minWidth) th.style.minWidth = col.minWidth
+  }
+
+  #fillSelect(el, col) {
+    el.innerHTML = ''
+    const any = document.createElement('option')
+    any.value = ''
+    any.textContent = 'All'
+    el.append(any)
+    this.#selectOptions(col).forEach(o => {
+      const opt = document.createElement('option')
+      opt.value = o.value
+      opt.textContent = o.label
+      el.append(opt)
+    })
+  }
+
+  /* Re-derive select filter options from new data, keeping the current value when still valid */
+  #refreshSelectFilters() {
+    let dropped = false
+    this.#selectEls.forEach((el, key) => {
+      const col = this.#columns.find(c => c.key === key)
+      if (!col) return
+      this.#fillSelect(el, col)
+      const current = this.#colFilters[key] ?? ''
+      const valid = current === '' || this.#selectOptions(col).some(o => o.value === current)
+      if (!valid) { delete this.#colFilters[key]; dropped = true }
+      /* r-select clones its options in a mutation observer microtask */
+      queueMicrotask(() => { el.value = valid ? current : '' })
+    })
+    if (dropped) this.#emitFilter()
   }
 
   #selectOptions(col) {
@@ -468,7 +513,10 @@ class RTable extends HTMLElement {
       const v = row[col.key]
       switch (col.type ?? 'text') {
         case 'number': return Number(v) === f
-        case 'date':   return this.#dateStr(v) === f
+        case 'date': {
+          const d = this.#dateStr(v)
+          return !!d && (!f.from || d >= f.from) && (!f.to || d <= f.to)
+        }
         case 'select': return String(v) === f
         default:       return this.#cellText(col, v).toLowerCase().includes(String(f).trim().toLowerCase())
       }

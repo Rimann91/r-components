@@ -41,21 +41,22 @@
         <script type="module">
           const table = document.getElementById('demo')
           table.columns = [
-            { key: 'name',   label: 'Name',     type: 'text',   sortable: true, filterable: true },
+            { key: 'name',   label: 'Name',     type: 'text',   sortable: true, filterable: true, minWidth: '10rem' },
             { key: 'dept',   label: 'Dept',     type: 'select', sortable: true, filterable: true, groupable: true },
             { key: 'role',   label: 'Role',     type: 'text',   sortable: true, filterable: true, groupable: true },
-            { key: 'salary', label: 'Salary',   type: 'number', sortable: true, filterable: true },
-            { key: 'start',  label: 'Start',    type: 'date',   sortable: true, filterable: true }
+            { key: 'salary', label: 'Salary',   type: 'number', sortable: true, filterable: true, width: '10rem' },
+            { key: 'notes',  label: 'Notes',    type: 'text',   sortable: true, filterable: true },
+            { key: 'start',  label: 'Start',    type: 'date',   sortable: true, filterable: true, width: '10rem' }
           ]
           table.data = [
-            { id: 1,  name: 'Ada Lovelace',   dept: 'Engineering', role: 'Lead',    salary: 150000, start: '2019-03-04' },
-            { id: 2,  name: 'Grace Hopper',   dept: 'Engineering', role: 'Staff',   salary: 140000, start: '2018-07-19' },
-            { id: 3,  name: 'Linus Torvalds', dept: 'Engineering', role: 'Staff',   salary: 135000, start: '2020-01-13' },
-            { id: 4,  name: 'Don Draper',     dept: 'Marketing',   role: 'Lead',    salary: 120000, start: '2017-05-22' },
-            { id: 5,  name: 'Peggy Olson',    dept: 'Marketing',   role: 'Manager', salary: 98000,  start: '2021-09-01' },
-            { id: 6,  name: 'Joan Holloway',  dept: 'Operations',  role: 'Manager', salary: 105000, start: '2016-11-30' },
-            { id: 7,  name: 'Roger Sterling', dept: 'Operations',  role: 'Lead',    salary: 130000, start: '2015-02-10' },
-            { id: 8,  name: 'Sam Newhire',    dept: 'Engineering', role: 'Junior',  salary: 80000,  start: '2024-06-17' }
+            { id: 1,  name: 'Ada Lovelace',   dept: 'Engineering', role: 'Lead',    salary: 150000, start: '2019-03-04', notes: 'Founded the compiler team and mentors every new hire on the platform' },
+            { id: 2,  name: 'Grace Hopper',   dept: 'Engineering', role: 'Staff',   salary: 140000, start: '2018-07-19', notes: 'Invented the first compiler; regularly speaks at conferences' },
+            { id: 3,  name: 'Linus Torvalds', dept: 'Engineering', role: 'Staff',   salary: 135000, start: '2020-01-13', notes: 'Maintains the kernel and reviews patches from around the world' },
+            { id: 4,  name: 'Don Draper',     dept: 'Marketing',   role: 'Lead',    salary: 120000, start: '2017-05-22', notes: 'Pitches the biggest accounts' },
+            { id: 5,  name: 'Peggy Olson',    dept: 'Marketing',   role: 'Manager', salary: 98000,  start: '2021-09-01', notes: 'Runs the creative floor' },
+            { id: 6,  name: 'Joan Holloway',  dept: 'Operations',  role: 'Manager', salary: 105000, start: '2016-11-30', notes: 'Oversees office operations and vendor relationships' },
+            { id: 7,  name: 'Roger Sterling', dept: 'Operations',  role: 'Lead',    salary: 130000, start: '2015-02-10', notes: 'Handles partner agreements' },
+            { id: 8,  name: 'Sam Newhire',    dept: 'Engineering', role: 'Junior',  salary: 80000,  start: '2024-06-17', notes: 'Joined recently; onboarding' }
           ]
           table.addEventListener('selection-change', e => {
             document.getElementById('selected-out').textContent =
@@ -73,9 +74,10 @@
             <li><r-text emphasized>label</r-text> — header text (defaults to key)</li>
             <li><r-text emphasized>type</r-text> — <r-text emphasized>text</r-text> (default), <r-text emphasized>number</r-text>, <r-text emphasized>date</r-text> (ISO string or Date) or <r-text emphasized>select</r-text>; controls sorting and the filter control</li>
             <li><r-text emphasized>sortable</r-text> — header click cycles ascending, descending, none; empty values always sort last</li>
-            <li><r-text emphasized>filterable</r-text> — adds a filter control under the header (text: contains, number/date/select: equals)</li>
+            <li><r-text emphasized>filterable</r-text> — adds a filter control under the header (text: contains, number/select: equals, date: From/To range, either bound optional)</li>
             <li><r-text emphasized>groupable</r-text> — lists the column in the "Group by" select</li>
-            <li><r-text emphasized>options</r-text> — for <r-text emphasized>select</r-text> filters, an array of strings or <r-text emphasized>{ value, label }</r-text> (defaults to the distinct values in the data)</li>
+            <li><r-text emphasized>options</r-text> — for <r-text emphasized>select</r-text> filters, an array of strings or <r-text emphasized>{ value, label }</r-text>. Defaults to the distinct values in the data and is re-derived whenever <r-text emphasized>data</r-text> is set (the current filter value is kept if still present)</li>
+            <li><r-text emphasized>width</r-text>, <r-text emphasized>minWidth</r-text> — any CSS length (e.g. <r-text emphasized>'10rem'</r-text>); columns without a width share the remaining space, so a long text column fills what is left</li>
           </ul>
         </r-text>
 
